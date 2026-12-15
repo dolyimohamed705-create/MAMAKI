@@ -34,6 +34,11 @@ jobs:
           echo "Using SDK: $SDK_DIR"
           test -n "$SDK_DIR"
           cp -r "$SDK_DIR" "$THEOS/sdks/"
+          SDK_NAME=$(basename "$SDK_DIR")
+          if [ ! -e "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
+            ln -s "$THEOS/sdks/$SDK_NAME" "$THEOS/sdks/iPhoneOS16.5.sdk"
+          fi
+          ls -la "$THEOS/sdks"
           rm -rf sdks.zip iOS-SDKs-master
 
       - name: Build Tweak (.deb)
