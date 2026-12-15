@@ -19,11 +19,25 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y fakeroot git perl clang lld llvm zip unzip curl
+          sudo apt-get install -y fakeroot git perl clang lld llvm zip unzip curl tar xz-utils
 
       - name: Setup Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
+
+      - name: Install iOS Toolchain for Linux
+        run: |
+          mkdir -p "$THEOS/toolchain/linux/iphone"
+          curl -sL "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" -o toolchain.tar.lzma
+          tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone" --strip-components=1 2>/dev/null || tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone"
+          if [ ! -e "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
+            SUBDIR=$(find "$THEOS/toolchain/linux/iphone" -maxdepth 2 -type f -name "clang" | head -n 1 | xargs -r dirname | xargs -r dirname)
+            if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "$THEOS/toolchain/linux/iphone" ]; then
+              cp -r "$SUBDIR"/* "$THEOS/toolchain/linux/iphone/"
+            fi
+          fi
+          ls -la "$THEOS/toolchain/linux/iphone/bin" || true
+          rm -f toolchain.tar.lzma
 
       - name: Download iOS SDK
         run: |
@@ -38,7 +52,6 @@ jobs:
           if [ ! -e "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
             ln -s "$THEOS/sdks/$SDK_NAME" "$THEOS/sdks/iPhoneOS16.5.sdk"
           fi
-          ls -la "$THEOS/sdks"
           rm -rf sdks.zip iOS-SDKs-master
 
       - name: Build Tweak (.deb)
