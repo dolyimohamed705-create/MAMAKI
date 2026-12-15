@@ -7,6 +7,7 @@ on:
 
 env:
   THEOS: /home/runner/theos
+  LD_LIBRARY_PATH: /usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu
 
 jobs:
   build:
@@ -19,23 +20,39 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fakeroot git perl clang lld llvm zip unzip curl tar xz-utils libxml2 || true
+          sudo apt-get install -y --no-install-recommends software-properties-common fakeroot git perl clang lld llvm zip unzip curl tar xz-utils libncurses6 libxml2 file || true
+          sudo add-apt-repository -y universe || true
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends libtinfo5 || true
 
-          sudo rm -f /usr/lib/x86_64-linux-gnu/libtinfo.so.5 /usr/lib/libtinfo.so.5 /lib/x86_64-linux-gnu/libtinfo.so.5 || true
+          if [ ! -e /lib/x86_64-linux-gnu/libtinfo.so.5 ] && [ ! -e /usr/lib/x86_64-linux-gnu/libtinfo.so.5 ]; then
+            curl -fsSL "http://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb || \
+            curl -fsSL "http://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb || true
 
-          curl -sL "http://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb || \
-          curl -sL "http://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb
-          sudo dpkg -i libtinfo5.deb || sudo apt-get install -f -y
-          rm -f libtinfo5.deb
+            if [ -f libtinfo5.deb ] && file libtinfo5.deb | grep -qi "debian binary package"; then
+              sudo dpkg -i libtinfo5.deb || sudo apt-get install -f -y || true
+            fi
+            rm -f libtinfo5.deb
+          fi
 
-          if ! ldconfig -p | grep -q "libxml2.so.2"; then
+          if [ ! -e /lib/x86_64-linux-gnu/libtinfo.so.5 ] && [ ! -e /usr/lib/x86_64-linux-gnu/libtinfo.so.5 ]; then
+            TINFO6=$(find /lib /usr/lib -name "libtinfo.so.6*" 2>/dev/null | head -n 1)
+            if [ -n "$TINFO6" ]; then
+              sudo ln -sf "$TINFO6" /lib/x86_64-linux-gnu/libtinfo.so.5
+              sudo ln -sf "$TINFO6" /usr/lib/x86_64-linux-gnu/libtinfo.so.5
+            fi
+          fi
+
+          if [ ! -e /lib/x86_64-linux-gnu/libxml2.so.2 ] && [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ]; then
             XML2_LIB=$(find /lib /usr/lib -name "libxml2.so*" 2>/dev/null | head -n 1)
             if [ -n "$XML2_LIB" ]; then
+              sudo ln -sf "$XML2_LIB" /lib/x86_64-linux-gnu/libxml2.so.2
               sudo ln -sf "$XML2_LIB" /usr/lib/x86_64-linux-gnu/libxml2.so.2
             fi
           fi
 
-          sudo ldconfig
+          sudo ldconfig || true
+          ls -la /lib/x86_64-linux-gnu/libtinfo* /usr/lib/x86_64-linux-gnu/libtinfo* 2>/dev/null || true
 
       - name: Setup Theos
         run: |
@@ -44,7 +61,7 @@ jobs:
       - name: Install iOS Toolchain for Linux
         run: |
           mkdir -p "$THEOS/toolchain/linux/iphone"
-          curl -sL "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" -o toolchain.tar.lzma
+          curl -fsSL "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" -o toolchain.tar.lzma
           tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone" --strip-components=1 2>/dev/null || tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone"
           if [ ! -e "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
             SUBDIR=$(find "$THEOS/toolchain/linux/iphone" -maxdepth 2 -type f -name "clang" | head -n 1 | xargs -r dirname | xargs -r dirname)
@@ -52,13 +69,12 @@ jobs:
               cp -r "$SUBDIR"/* "$THEOS/toolchain/linux/iphone/"
             fi
           fi
-          ls -la "$THEOS/toolchain/linux/iphone/bin" || true
           rm -f toolchain.tar.lzma
 
       - name: Download iOS SDK
         run: |
           mkdir -p "$THEOS/sdks"
-          curl -sL https://github.com/xybp888/iOS-SDKs/archive/refs/heads/master.zip -o sdks.zip
+          curl -fsSL https://github.com/xybp888/iOS-SDKs/archive/refs/heads/master.zip -o sdks.zip
           unzip -q sdks.zip
           SDK_DIR=$(find iOS-SDKs-master -maxdepth 2 -type d -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
           echo "Using SDK: $SDK_DIR"
