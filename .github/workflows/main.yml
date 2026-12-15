@@ -19,26 +19,23 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends software-properties-common fakeroot git perl clang lld llvm zip unzip curl tar xz-utils libncurses6 libxml2 || true
-          sudo add-apt-repository -y universe || true
-          sudo apt-get update || true
-          sudo apt-get install -y --no-install-recommends libtinfo5 libxml2 || true
+          sudo apt-get install -y --no-install-recommends fakeroot git perl clang lld llvm zip unzip curl tar xz-utils libxml2 || true
 
-          if ! ldconfig -p | grep -q "libtinfo.so.5"; then
-            TINFO6=$(find /lib /usr/lib -name "libtinfo.so.6*" 2>/dev/null | head -n 1)
-            if [ -n "$TINFO6" ]; then
-              sudo ln -sf "$TINFO6" /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || sudo ln -sf "$TINFO6" /usr/lib/libtinfo.so.5
-            fi
-          fi
+          sudo rm -f /usr/lib/x86_64-linux-gnu/libtinfo.so.5 /usr/lib/libtinfo.so.5 /lib/x86_64-linux-gnu/libtinfo.so.5 || true
+
+          curl -sL "http://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb || \
+          curl -sL "http://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.2_amd64.deb" -o libtinfo5.deb
+          sudo dpkg -i libtinfo5.deb || sudo apt-get install -f -y
+          rm -f libtinfo5.deb
 
           if ! ldconfig -p | grep -q "libxml2.so.2"; then
             XML2_LIB=$(find /lib /usr/lib -name "libxml2.so*" 2>/dev/null | head -n 1)
             if [ -n "$XML2_LIB" ]; then
-              sudo ln -sf "$XML2_LIB" /usr/lib/x86_64-linux-gnu/libxml2.so.2 || sudo ln -sf "$XML2_LIB" /usr/lib/libxml2.so.2
+              sudo ln -sf "$XML2_LIB" /usr/lib/x86_64-linux-gnu/libxml2.so.2
             fi
           fi
 
-          sudo ldconfig || true
+          sudo ldconfig
 
       - name: Setup Theos
         run: |
