@@ -43,7 +43,17 @@ jobs:
           mkdir -p "$THEOS/sdks"
           curl -fsSL https://github.com/xybp888/iOS-SDKs/archive/refs/heads/master.zip -o sdks.zip
           unzip -q sdks.zip
-          SDK_DIR=$(find iOS-SDKs-master -maxdepth 2 -type d -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
+          SDK_DIR=""
+          for ver in iPhoneOS14.5.sdk iPhoneOS14.4.sdk iPhoneOS14.2.sdk iPhoneOS14.0.sdk iPhoneOS15.0.sdk; do
+            CANDIDATE=$(find iOS-SDKs-master -maxdepth 2 -type d -name "$ver" | head -n 1)
+            if [ -n "$CANDIDATE" ]; then
+              SDK_DIR="$CANDIDATE"
+              break
+            fi
+          done
+          if [ -z "$SDK_DIR" ]; then
+            SDK_DIR=$(find iOS-SDKs-master -maxdepth 2 -type d -name "iPhoneOS*.sdk" | sort -V | head -n 1)
+          fi
           echo "Using SDK: $SDK_DIR"
           test -n "$SDK_DIR"
           cp -r "$SDK_DIR" "$THEOS/sdks/"
@@ -55,7 +65,7 @@ jobs:
 
       - name: Build Tweak (.deb)
         run: |
-          COMMON_FLAGS="-fno-modules -D__IPHONE_OS_VERSION_MIN_REQUIRED=140000 -DTARGET_OS_IPHONE=1 -DTARGET_OS_IOS=1"
+          COMMON_FLAGS="-fno-modules -include stddef.h -include stdint.h"
           make THEOS="$THEOS" clean || true
           make THEOS="$THEOS" package FINALPACKAGE=1 \
             ADDITIONAL_CFLAGS="$COMMON_FLAGS" \
