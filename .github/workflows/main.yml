@@ -59,6 +59,7 @@ jobs:
           if [ -n "$SDK_VER" ]; then
             find . -maxdepth 3 -name "Makefile" -exec sed -i "s/16\.5/$SDK_VER/g" {} +
           fi
+          find "$THEOS/sdks" -name "module.modulemap" -delete 2>/dev/null || true
           make THEOS="$THEOS" clean || true
           make THEOS="$THEOS" package FINALPACKAGE=1 \
             ADDITIONAL_CFLAGS="-fno-modules" \
