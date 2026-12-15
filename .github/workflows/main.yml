@@ -60,7 +60,10 @@ jobs:
             find . -maxdepth 3 -name "Makefile" -exec sed -i "s/16\.5/$SDK_VER/g" {} +
           fi
           make THEOS="$THEOS" clean || true
-          make THEOS="$THEOS" package FINALPACKAGE=1
+          make THEOS="$THEOS" package FINALPACKAGE=1 \
+            ADDITIONAL_CFLAGS="-fno-modules" \
+            ADDITIONAL_CCFLAGS="-fno-modules" \
+            ADDITIONAL_OBJCFLAGS="-fno-modules"
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
