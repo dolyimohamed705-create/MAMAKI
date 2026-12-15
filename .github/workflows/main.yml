@@ -55,8 +55,12 @@ jobs:
       - name: Build Tweak (.deb)
         run: |
           SDK_VER=$(ls "$THEOS/sdks" | grep -oE 'iPhoneOS[0-9.]+\.sdk' | head -n 1 | sed 's/iPhoneOS//;s/\.sdk//')
+          echo "Detected SDK version: $SDK_VER"
+          if [ -n "$SDK_VER" ]; then
+            find . -maxdepth 3 -name "Makefile" -exec sed -i "s/16\.5/$SDK_VER/g" {} +
+          fi
           make THEOS="$THEOS" clean || true
-          make THEOS="$THEOS" package FINALPACKAGE=1 SDK="$SDK_VER"
+          make THEOS="$THEOS" package FINALPACKAGE=1
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
