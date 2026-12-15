@@ -60,11 +60,22 @@ jobs:
             find . -maxdepth 3 -name "Makefile" -exec sed -i "s/16\.5/$SDK_VER/g" {} +
           fi
           find "$THEOS/sdks" -name "module.modulemap" -delete 2>/dev/null || true
+
+          cat << 'EOF' > /tmp/theos_linux_fix.h
+          #pragma once
+          #include <stddef.h>
+          #include <stdint.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <math.h>
+          EOF
+
+          FIX_FLAGS="-fno-modules -include /tmp/theos_linux_fix.h"
           make THEOS="$THEOS" clean || true
           make THEOS="$THEOS" package FINALPACKAGE=1 \
-            ADDITIONAL_CFLAGS="-fno-modules" \
-            ADDITIONAL_CCFLAGS="-fno-modules" \
-            ADDITIONAL_OBJCFLAGS="-fno-modules"
+            ADDITIONAL_CFLAGS="$FIX_FLAGS" \
+            ADDITIONAL_CCFLAGS="$FIX_FLAGS" \
+            ADDITIONAL_OBJCFLAGS="$FIX_FLAGS"
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
