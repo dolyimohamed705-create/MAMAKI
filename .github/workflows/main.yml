@@ -64,15 +64,19 @@ jobs:
           SDK_PATH="$THEOS/sdks/iPhoneOS${SDK_VER}.sdk"
           CLANG_INC=$(find "$THEOS/toolchain/linux/iphone/lib/clang" -maxdepth 2 -type d -name "include" | head -n 1)
 
-          FIX_FLAGS="-fno-modules -nobuiltinc -nostdinc++"
-          [ -n "$CLANG_INC" ] && FIX_FLAGS="$FIX_FLAGS -isystem $CLANG_INC"
-          FIX_FLAGS="$FIX_FLAGS -isystem $THEOS/toolchain/linux/iphone/include/c++/v1 -isystem $SDK_PATH/usr/include/c++/v1 -isystem $SDK_PATH/usr/include"
+          C_FLAGS="-fno-modules -nostdinc"
+          CXX_FLAGS="-fno-modules -nostdinc -nostdinc++"
+          [ -n "$CLANG_INC" ] && C_FLAGS="$C_FLAGS -isystem $CLANG_INC" && CXX_FLAGS="$CXX_FLAGS -isystem $CLANG_INC"
+          [ -d "$THEOS/toolchain/linux/iphone/include/c++/v1" ] && CXX_FLAGS="$CXX_FLAGS -isystem $THEOS/toolchain/linux/iphone/include/c++/v1"
+          [ -d "$SDK_PATH/usr/include/c++/v1" ] && CXX_FLAGS="$CXX_FLAGS -isystem $SDK_PATH/usr/include/c++/v1"
+          C_FLAGS="$C_FLAGS -isystem $SDK_PATH/usr/include"
+          CXX_FLAGS="$CXX_FLAGS -isystem $SDK_PATH/usr/include"
 
           make THEOS="$THEOS" clean || true
           make THEOS="$THEOS" package FINALPACKAGE=1 \
-            ADDITIONAL_CFLAGS="$FIX_FLAGS" \
-            ADDITIONAL_CCFLAGS="$FIX_FLAGS" \
-            ADDITIONAL_OBJCFLAGS="$FIX_FLAGS"
+            ADDITIONAL_CFLAGS="$C_FLAGS" \
+            ADDITIONAL_OBJCFLAGS="$C_FLAGS" \
+            ADDITIONAL_CCFLAGS="$CXX_FLAGS"
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
