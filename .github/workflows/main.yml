@@ -63,11 +63,28 @@ jobs:
 
           cat << 'EOF' > /tmp/theos_linux_fix.h
           #pragma once
-          #define __need_ptrdiff_t
-          #define __need_size_t
-          #define __need_wchar_t
-          #include <stddef.h>
-          #include <stdint.h>
+          #ifndef __int8_t_defined
+          #define __int8_t_defined
+          typedef signed char int8_t;
+          typedef short int16_t;
+          typedef int int32_t;
+          typedef long long int64_t;
+          #endif
+          #ifndef __uint8_t_defined
+          #define __uint8_t_defined
+          typedef unsigned char uint8_t;
+          typedef unsigned short uint16_t;
+          typedef unsigned int uint32_t;
+          typedef unsigned long long uint64_t;
+          #endif
+          #ifndef _UINTPTR_T
+          #define _UINTPTR_T
+          typedef unsigned long uintptr_t;
+          #endif
+          #ifndef _INTPTR_T
+          #define _INTPTR_T
+          typedef long intptr_t;
+          #endif
           EOF
 
           FIX_FLAGS="-fno-modules -include /tmp/theos_linux_fix.h"
