@@ -55,8 +55,12 @@ jobs:
 
       - name: Build Tweak (.deb)
         run: |
+          COMMON_FLAGS="-fno-modules -D__IPHONE_OS_VERSION_MIN_REQUIRED=140000 -DTARGET_OS_IPHONE=1 -DTARGET_OS_IOS=1"
           make THEOS="$THEOS" clean || true
-          make THEOS="$THEOS" package FINALPACKAGE=1
+          make THEOS="$THEOS" package FINALPACKAGE=1 \
+            ADDITIONAL_CFLAGS="$COMMON_FLAGS" \
+            ADDITIONAL_CCFLAGS="$COMMON_FLAGS" \
+            ADDITIONAL_OBJCFLAGS="$COMMON_FLAGS"
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
