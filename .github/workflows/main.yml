@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
 
 env:
-  THEOS: /home/runner/theos
+  THEOS: /Users/runner/theos
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -18,59 +18,29 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fakeroot git perl clang lld llvm zip unzip curl tar xz-utils libtinfo5 libxml2
+          brew install ldid dpkg fakeroot gnu-tar xz
 
       - name: Setup Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
 
-      - name: Install iOS Toolchain for Linux
-        run: |
-          mkdir -p "$THEOS/toolchain/linux/iphone"
-          curl -fsSL "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" -o toolchain.tar.lzma
-          tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone" --strip-components=1 2>/dev/null || tar -xf toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone"
-          if [ ! -e "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
-            SUBDIR=$(find "$THEOS/toolchain/linux/iphone" -maxdepth 2 -type f -name "clang" | head -n 1 | xargs -r dirname | xargs -r dirname)
-            if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "$THEOS/toolchain/linux/iphone" ]; then
-              cp -r "$SUBDIR"/* "$THEOS/toolchain/linux/iphone/"
-            fi
-          fi
-          rm -f toolchain.tar.lzma
-
-      - name: Download iOS SDK
+      - name: Prepare SDKs
         run: |
           mkdir -p "$THEOS/sdks"
-          curl -fsSL https://github.com/xybp888/iOS-SDKs/archive/refs/heads/master.zip -o sdks.zip
-          unzip -q sdks.zip
-          SDK_DIR=""
-          for ver in iPhoneOS14.5.sdk iPhoneOS14.4.sdk iPhoneOS14.2.sdk iPhoneOS14.0.sdk iPhoneOS15.0.sdk; do
-            CANDIDATE=$(find iOS-SDKs-master -maxdepth 2 -type d -name "$ver" | head -n 1)
-            if [ -n "$CANDIDATE" ]; then
-              SDK_DIR="$CANDIDATE"
-              break
+          XCODE_SDK=$(xcrun --sdk iphoneos --show-sdk-path 2>/dev/null || true)
+          if [ -n "$XCODE_SDK" ] && [ -d "$XCODE_SDK" ]; then
+            cp -r "$XCODE_SDK" "$THEOS/sdks/"
+            SDK_BASENAME=$(basename "$XCODE_SDK")
+            if [ ! -e "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
+              ln -s "$THEOS/sdks/$SDK_BASENAME" "$THEOS/sdks/iPhoneOS16.5.sdk"
             fi
-          done
-          if [ -z "$SDK_DIR" ]; then
-            SDK_DIR=$(find iOS-SDKs-master -maxdepth 2 -type d -name "iPhoneOS*.sdk" | sort -V | head -n 1)
           fi
-          echo "Using SDK: $SDK_DIR"
-          test -n "$SDK_DIR"
-          cp -r "$SDK_DIR" "$THEOS/sdks/"
-          SDK_NAME=$(basename "$SDK_DIR")
-          if [ ! -e "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
-            ln -s "$THEOS/sdks/$SDK_NAME" "$THEOS/sdks/iPhoneOS16.5.sdk"
-          fi
-          rm -rf sdks.zip iOS-SDKs-master
+          ls -la "$THEOS/sdks"
 
       - name: Build Tweak (.deb)
         run: |
-          COMMON_FLAGS="-fno-modules -include stddef.h -include stdint.h"
           make THEOS="$THEOS" clean || true
-          make THEOS="$THEOS" package FINALPACKAGE=1 \
-            ADDITIONAL_CFLAGS="$COMMON_FLAGS" \
-            ADDITIONAL_CCFLAGS="$COMMON_FLAGS" \
-            ADDITIONAL_OBJCFLAGS="$COMMON_FLAGS"
+          make THEOS="$THEOS" package FINALPACKAGE=1
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
