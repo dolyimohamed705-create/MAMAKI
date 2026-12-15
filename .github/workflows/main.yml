@@ -20,12 +20,31 @@ jobs:
 
       - name: Setup Theos
         run: |
-          git clone --recursive https://github.com/theos/theos.git \$HOME/theos
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
-      - name: Download iOS SDK (14.5)
+      - name: Download iOS SDK
         run: |
-          mkdir -p \$HOME/theos/sdks
+          mkdir -p "$HOME/theos/sdks"
           curl -sL https://github.com/xybp888/iOS-SDKs/archive/refs/heads/master.zip -o sdks.zip
           unzip -q sdks.zip
-          cp -r iOS-SDKs-master/iPhoneOS14.5.sdk
+          SDK_DIR=$(find iOS-SDKs-master -maxdepth 2 -type d -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
+          echo "Using SDK: $SDK_DIR"
+          test -n "$SDK_DIR"
+          cp -r "$SDK_DIR" "$HOME/theos/sdks/"
+          rm -rf sdks.zip iOS-SDKs-master
+
+      - name: Build Tweak (.deb)
+        run: |
+          make clean || true
+          make package FINALPACKAGE=1
+
+      - name: Upload Build Output
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORAOB51-deb
+          path: |
+            packages/*.deb
+            .theos/obj/debug/*.dylib
+            .theos/obj/*.dylib
+          if-no-files-found: warn
