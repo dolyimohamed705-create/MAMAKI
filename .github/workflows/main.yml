@@ -63,11 +63,11 @@ jobs:
 
           cat << 'EOF' > /tmp/theos_linux_fix.h
           #pragma once
+          #define __need_ptrdiff_t
+          #define __need_size_t
+          #define __need_wchar_t
           #include <stddef.h>
           #include <stdint.h>
-          #include <stdlib.h>
-          #include <string.h>
-          #include <math.h>
           EOF
 
           FIX_FLAGS="-fno-modules -include /tmp/theos_linux_fix.h"
